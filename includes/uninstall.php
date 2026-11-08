@@ -14,7 +14,7 @@ function wing_suite_pro_uninstall_run() {
 	if ( ! is_array( $modules ) || empty( $modules['delete_data'] ) || ! in_array( $modules['delete_data'], array( 1, '1', true, 'true' ), true ) ) {
 		return;
 	}
-	foreach ( array( 'dm_stats', 'search_log', 'search_clicks', 'search_index' ) as $name ) {
+	foreach ( array( 'dm_stats', 'search_log', 'search_clicks', 'search_index', 'search_vocab' ) as $name ) {
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'wingsuite_' . $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables.
 	}
 	$options = $wpdb->get_col( $wpdb->prepare( 'SELECT option_name FROM %i WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s', $wpdb->options, 'wingsuite\_pro\_%', '\_transient\_wsp\_%', '\_transient\_timeout\_wsp\_%' ) );

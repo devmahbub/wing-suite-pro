@@ -1,0 +1,273 @@
+/*
+ * Wing Suite Pro AJAX Search: grid and compact result layouts, quick-filter
+ * tabs, suggestion and autocomplete chips, the add-to-cart button and badge
+ * colours. Built on Free's as-style.css and its --wss-* variables.
+ */
+
+/* Quick filters: a row of tabs between the box and the panel. */
+.wingsuite-search__filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 8px 0 0;
+}
+.wingsuite-search--icon .wingsuite-search__filters,
+.wingsuite-search--fullscreen .wingsuite-search__filters {
+	margin: 10px 0 0;
+}
+.wingsuite-search__filter {
+	padding: 5px 12px;
+	border: 1px solid var(--wss-border, #e5e7eb);
+	border-radius: 999px;
+	background: var(--wss-bg, #fff);
+	color: var(--wss-muted, #6b7280);
+	font: inherit;
+	font-size: 0.85em;
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.wingsuite-search__filter:hover {
+	color: var(--wss-text, #1f2937);
+	border-color: var(--wss-accent, #7c3aed);
+}
+.wingsuite-search__filter.is-active {
+	background: var(--wss-accent, #7c3aed);
+	border-color: var(--wss-accent, #7c3aed);
+	color: #fff;
+}
+.wingsuite-search__filter:focus-visible {
+	outline: 2px solid var(--wss-accent, #7c3aed);
+	outline-offset: 2px;
+}
+/* The panel sits under the tabs when the bar has them. */
+.wingsuite-search--bar.wingsuite-search--has-filters .wingsuite-search__panel {
+	top: auto;
+	margin-top: 8px;
+}
+
+/* Suggestions (empty box) and autocomplete chips. */
+.wingsuite-search__suggest,
+.wingsuite-search__complete {
+	padding: 10px 14px 4px;
+}
+.wingsuite-search__suggest:empty,
+.wingsuite-search__complete:empty {
+	display: none;
+}
+.wingsuite-search__suggest-row + .wingsuite-search__suggest-row {
+	margin-top: 10px;
+}
+.wingsuite-search__suggest-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 6px;
+	color: var(--wss-muted, #6b7280);
+	font-size: 0.78em;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+.wingsuite-search__suggest-clear {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--wss-muted, #6b7280);
+	font: inherit;
+	font-size: 0.9em;
+	text-transform: none;
+	letter-spacing: 0;
+	cursor: pointer;
+	text-decoration: underline;
+}
+.wingsuite-search__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.wingsuite-search__chip {
+	padding: 5px 11px;
+	border: 1px solid var(--wss-border, #e5e7eb);
+	border-radius: 999px;
+	background: var(--wss-hover, #f3f4f6);
+	color: var(--wss-text, #1f2937);
+	font: inherit;
+	font-size: 0.86em;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: background 0.15s ease, border-color 0.15s ease;
+}
+.wingsuite-search__chip:hover {
+	border-color: var(--wss-accent, #7c3aed);
+	background: var(--wss-bg, #fff);
+}
+.wingsuite-search__chip .wingsuite-search__mark {
+	background: none;
+	color: var(--wss-accent, #7c3aed);
+	font-weight: 700;
+}
+.wingsuite-search__complete {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	border-bottom: 1px solid var(--wss-border, #e5e7eb);
+	padding-bottom: 10px;
+}
+.wingsuite-search__chip--complete {
+	background: var(--wss-bg, #fff);
+}
+
+/* Badge colours (variables the markup sets per form). */
+.wingsuite-search__badge--sale {
+	background: var(--wss-sale-bg, #dc2626);
+	color: var(--wss-sale-text, #fff);
+}
+.wingsuite-search__badge--out {
+	background: var(--wss-out-bg, #6b7280);
+	color: var(--wss-out-text, #fff);
+}
+
+/* Add to cart: a small button under the result's text. */
+.wingsuite-search__cart-btn.button,
+.wingsuite-search__cart-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border: 0;
+	border-radius: calc(var(--wss-radius, 10px) * 0.6);
+	background: var(--wss-accent, #7c3aed);
+	color: #fff;
+	font-size: 0.8em;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	transition: filter 0.15s ease;
+}
+.wingsuite-search__cart-btn:hover {
+	filter: brightness(1.08);
+	color: #fff;
+}
+.wingsuite-search__cart-btn--options {
+	background: transparent;
+	color: var(--wss-accent, #7c3aed);
+	box-shadow: inset 0 0 0 1px var(--wss-accent, #7c3aed);
+}
+.wingsuite-search__cart-btn.added::after {
+	content: " ✓";
+}
+.wingsuite-search__cart-btn.loading {
+	opacity: 0.6;
+	pointer-events: none;
+}
+.wingsuite-search__cart + .added_to_cart {
+	display: none;
+}
+
+/* Compact layout: titles only, dense rows. */
+.wingsuite-search--results-compact .wingsuite-search__media,
+.wingsuite-search--results-compact .wingsuite-search__excerpt {
+	display: none;
+}
+.wingsuite-search--results-compact .wingsuite-search__link {
+	padding: 7px 14px;
+}
+.wingsuite-search--results-compact .wingsuite-search__body {
+	flex-direction: row;
+	align-items: baseline;
+	gap: 10px;
+}
+.wingsuite-search--results-compact .wingsuite-search__title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.wingsuite-search--results-compact .wingsuite-search__meta {
+	flex: none;
+	margin: 0;
+}
+.wingsuite-search--results-compact .wingsuite-search__cart {
+	display: none;
+}
+
+/* Grid layout: image cards, two to four per row by the panel's width. */
+.wingsuite-search--results-grid .wingsuite-search__group {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 10px;
+	padding: 6px 14px 12px;
+}
+.wingsuite-search--results-grid .wingsuite-search__group-title {
+	grid-column: 1 / -1;
+	padding-left: 0;
+	padding-right: 0;
+}
+.wingsuite-search--results-grid .wingsuite-search__item {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--wss-border, #e5e7eb);
+	border-radius: calc(var(--wss-radius, 10px) * 0.8);
+	overflow: hidden;
+	background: var(--wss-bg, #fff);
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.wingsuite-search--results-grid .wingsuite-search__item.is-active,
+.wingsuite-search--results-grid .wingsuite-search__item:hover {
+	border-color: var(--wss-accent, #7c3aed);
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+	background: var(--wss-bg, #fff);
+}
+.wingsuite-search--results-grid .wingsuite-search__link {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+	padding: 0 0 10px;
+}
+.wingsuite-search--results-grid .wingsuite-search__media {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1 / 1;
+	border-radius: 0;
+}
+.wingsuite-search--results-grid .wingsuite-search__media img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.wingsuite-search--results-grid .wingsuite-search__body {
+	padding: 0 10px;
+}
+.wingsuite-search--results-grid .wingsuite-search__title {
+	font-size: 0.92em;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+.wingsuite-search--results-grid .wingsuite-search__excerpt {
+	display: none;
+}
+.wingsuite-search--results-grid .wingsuite-search__cart {
+	padding: 0 10px 10px;
+	margin-top: auto;
+}
+.wingsuite-search--results-grid .wingsuite-search__item--term {
+	grid-column: 1 / -1;
+	border: 0;
+	background: transparent;
+}
+.wingsuite-search--results-grid .wingsuite-search__item--term .wingsuite-search__link {
+	flex-direction: row;
+	align-items: center;
+	padding: 8px 0;
+}
+@media (max-width: 782px) {
+	.wingsuite-search--results-grid .wingsuite-search__group {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

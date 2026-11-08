@@ -13,12 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  *  - {prefix}wingsuite_search_log: AJAX Search analytics, one row per day,
  *    form and term with searches / no-result searches / clicks.
  *  - {prefix}wingsuite_search_clicks: clicks per result (day, form, post).
+ *  - {prefix}wingsuite_search_vocab: distinct indexed words with frequencies
+ *    ("did you mean", autocomplete).
  *  - {prefix}wingsuite_search_index: the search index (one row per post:
  *    tokenised title / content / meta / attribute text, SKU list, language).
  */
 class Wing_Suite_Pro_Schema {
 
-	const DB_VERSION = 1;
+	const DB_VERSION = 2;
 
 	public static function table( $name ) {
 		global $wpdb;
@@ -89,15 +91,31 @@ class Wing_Suite_Pro_Schema {
 			FULLTEXT KEY ft_meta (meta)
 		) $charset;" );
 
+		// Vocabulary of the indexed text: one row per distinct word with its
+		// frequency, for "did you mean" and autocomplete (prefix and sound lookups).
+		dbDelta( 'CREATE TABLE ' . self::table( 'search_vocab' ) . " (
+			word varchar(64) NOT NULL,
+			freq int unsigned NOT NULL DEFAULT 0,
+			sound varchar(10) NOT NULL DEFAULT '',
+			PRIMARY KEY  (word),
+			KEY sound (sound),
+			KEY freq (freq)
+		) $charset;" );
+
 		if ( self::verify() ) {
 			update_option( Wing_Suite_Pro::DB_OPTION, self::DB_VERSION, false );
 		}
 	}
 
+	/** The tables Pro owns. */
+	public static function tables() {
+		return array( 'dm_stats', 'search_log', 'search_clicks', 'search_index', 'search_vocab' );
+	}
+
 	/** Every table there? */
 	public static function verify() {
 		global $wpdb;
-		foreach ( array( 'dm_stats', 'search_log', 'search_clicks', 'search_index' ) as $name ) {
+		foreach ( self::tables() as $name ) {
 			$table = self::table( $name );
 			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
 				return false;
@@ -109,7 +127,7 @@ class Wing_Suite_Pro_Schema {
 	/** Drops every Pro table (uninstall only). */
 	public static function drop() {
 		global $wpdb;
-		foreach ( array( 'dm_stats', 'search_log', 'search_clicks', 'search_index' ) as $name ) {
+		foreach ( self::tables() as $name ) {
 			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', self::table( $name ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables.
 		}
 		delete_option( Wing_Suite_Pro::DB_OPTION );
