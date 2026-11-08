@@ -1,0 +1,11 @@
+# Files that stay out of the release zip (same syntax as wp-cli's dist-archive).
+/.git
+/.gitignore
+/.distignore
+/bin
+/node_modules
+/package.json
+/package-lock.json
+/CLAUDE.md
+.DS_Store
+Thumbs.db
