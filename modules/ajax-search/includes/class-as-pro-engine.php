@@ -279,6 +279,24 @@ class Wing_Suite_Pro_AS_Engine {
 				$result['total']   += count( $items );
 			}
 		}
+		// A quick filter limited to post types: term suggestions of taxonomies those
+		// types do not use would contradict the tab ("Articles" listing a product category).
+		$filter = self::filter_for( $form, isset( $args['filter'] ) ? $args['filter'] : '' );
+		if ( $filter && ! empty( $filter['post_types'] ) ) {
+			$kept = array();
+			foreach ( $result['groups'] as $group ) {
+				if ( 0 === strpos( (string) $group['key'], 'tax:' ) ) {
+					$tax = get_taxonomy( substr( $group['key'], 4 ) );
+					if ( ! $tax || ! array_intersect( (array) $tax->object_type, $filter['post_types'] ) ) {
+						$result['total'] -= count( $group['items'] );
+						continue;
+					}
+				}
+				$kept[] = $group;
+			}
+			$result['groups'] = $kept;
+			$result['total']  = max( 0, (int) $result['total'] );
+		}
 		if ( ! empty( $args['filter'] ) && ! empty( $result['viewAll'] ) ) {
 			$result['viewAll'] = add_query_arg( 'wsf', sanitize_key( $args['filter'] ), $result['viewAll'] );
 		}

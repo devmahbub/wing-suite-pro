@@ -258,8 +258,10 @@
 			}
 		},
 		rendered: function (s) {
+			// The completions belong to what is typed, not to a result list: they
+			// stay until the text changes (autocomplete() replaces them) or is cleared.
 			var box = s.panel.querySelector('.wingsuite-search__complete');
-			if (box) {
+			if (box && s.input.value.trim().length < 2) {
 				box.textContent = '';
 			}
 		}
