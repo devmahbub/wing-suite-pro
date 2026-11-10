@@ -64,16 +64,57 @@ class Wing_Suite_Pro_DM_Images {
 		if ( 'front' !== $context ) {
 			return $config;
 		}
-		$pairs = self::replacements();
-		$logo  = Wing_Suite_Pro_Helper::media_url( Wing_Suite_Pro_DM::get( 'logo_dark' ) );
-		if ( $pairs || $logo ) {
+		$pairs = array_merge( self::replacements(), self::logo_pairs() );
+		if ( $pairs ) {
 			$config['replace'] = $pairs;
 		}
 		return $config;
 	}
 
+	/**
+	 * The dark logo as replacement pairs. Themes print their logo in three
+	 * ways, so there are three hooks: WordPress's own markup gets a data
+	 * attribute (logo() below); any image that uses the Site Identity logo file
+	 * is matched by its path; and the logo containers of themes with their own
+	 * markup (Blocksy, Kadence, GeneratePress, Astra, block themes) are matched
+	 * by selector.
+	 */
+	public static function logo_pairs() {
+		$dark = Wing_Suite_Pro_Helper::media_url( Wing_Suite_Pro_DM::get( 'logo_dark' ) );
+		if ( '' === $dark ) {
+			return array();
+		}
+		$pairs = array();
+		$light = (int) get_theme_mod( 'custom_logo' ) ? (string) wp_get_attachment_url( (int) get_theme_mod( 'custom_logo' ) ) : '';
+		if ( '' !== $light ) {
+			$pairs[] = array( 'light' => $light, 'dark' => $dark, 'selector' => '' );
+		}
+		/**
+		 * Selectors of the site logo image in themes that do not use
+		 * get_custom_logo(). The first image of each match gets the dark logo.
+		 *
+		 * @param string[] $selectors
+		 */
+		$selectors = (array) apply_filters( 'wingsuite_pro_dm_logo_selectors', array(
+			'img.custom-logo',
+			'.custom-logo-link img',
+			'.site-logo-container img',
+			'.site-logo img',
+			'.site-branding img',
+			'.ast-site-identity img',
+			'.wp-block-site-logo img',
+			'.header-logo img',
+			'.logo img',
+		) );
+		$selectors = array_values( array_filter( array_map( 'trim', $selectors ) ) );
+		if ( $selectors ) {
+			$pairs[] = array( 'light' => '', 'dark' => $dark, 'selector' => implode( ',', $selectors ) );
+		}
+		return $pairs;
+	}
+
 	public function print_swapper( $config ) {
-		if ( ( 'front' !== ( $config['context'] ?? '' ) ) || ( empty( $config['replace'] ) && ! Wing_Suite_Pro_Helper::media_url( Wing_Suite_Pro_DM::get( 'logo_dark' ) ) ) ) {
+		if ( ( 'front' !== ( $config['context'] ?? '' ) ) || empty( $config['replace'] ) ) {
 			return;
 		}
 		$script = Wing_Suite_Pro_Helper::inline_script( 'modules/dark-mode/public/js/dm-pro-head.js' );

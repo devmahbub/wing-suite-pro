@@ -188,47 +188,58 @@
 					apply(saved);
 				}
 			} catch (e) { /* ignore */ }
+			// A press becomes a drag only after the pointer has travelled a few
+			// pixels. Until then nothing is captured, so a plain click reaches the
+			// switch as usual (capturing on pointerdown retargeted the click to the
+			// wrapper and the switch stopped toggling).
 			var drag = null;
 			wrap.addEventListener('pointerdown', function (e) {
 				if (e.button !== 0 && e.pointerType === 'mouse') {
 					return;
 				}
 				var r = wrap.getBoundingClientRect();
-				drag = { x: e.clientX - r.left, y: e.clientY - r.top, moved: false, id: e.pointerId };
-				wrap.setPointerCapture(e.pointerId);
+				drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, moved: false, id: e.pointerId };
 			});
-			wrap.addEventListener('pointermove', function (e) {
+			window.addEventListener('pointermove', function (e) {
 				if (!drag || drag.id !== e.pointerId) {
 					return;
 				}
-				var nx = e.clientX - drag.x, ny = e.clientY - drag.y;
-				if (!drag.moved && Math.abs(nx - (wrap.getBoundingClientRect().left)) < 4 && Math.abs(ny - wrap.getBoundingClientRect().top) < 4) {
-					return;
+				if (!drag.moved) {
+					if (Math.abs(e.clientX - drag.sx) < 6 && Math.abs(e.clientY - drag.sy) < 6) {
+						return;
+					}
+					drag.moved = true;
+					wrap.classList.add('wingsuite-dm-floating--dragging');
+					try {
+						wrap.setPointerCapture(e.pointerId);
+					} catch (err) { /* pointer already gone */ }
 				}
-				drag.moved = true;
-				wrap.classList.add('wingsuite-dm-floating--dragging');
-				apply({ x: nx, y: ny });
+				apply({ x: e.clientX - drag.dx, y: e.clientY - drag.dy });
 			});
 			var end = function (e) {
 				if (!drag || drag.id !== e.pointerId) {
 					return;
 				}
+				var moved = drag.moved;
+				drag = null;
 				wrap.classList.remove('wingsuite-dm-floating--dragging');
-				if (drag.moved) {
+				if (moved) {
 					try {
 						localStorage.setItem(key, JSON.stringify({ x: parseInt(wrap.style.left, 10), y: parseInt(wrap.style.top, 10) }));
 					} catch (err) { /* ignore */ }
-					// A drag must not toggle the mode: swallow the click that follows.
-					wrap.addEventListener('click', function stop(ev) {
+					// The click that ends a drag must not toggle the mode.
+					var stop = function (ev) {
 						ev.stopPropagation();
 						ev.preventDefault();
-						wrap.removeEventListener('click', stop, true);
-					}, true);
+					};
+					window.addEventListener('click', stop, { capture: true, once: true });
+					setTimeout(function () {
+						window.removeEventListener('click', stop, true);
+					}, 80);
 				}
-				drag = null;
 			};
-			wrap.addEventListener('pointerup', end);
-			wrap.addEventListener('pointercancel', end);
+			window.addEventListener('pointerup', end);
+			window.addEventListener('pointercancel', end);
 			window.addEventListener('resize', function () {
 				if (wrap.classList.contains('wingsuite-dm-floating--moved')) {
 					apply({ x: parseInt(wrap.style.left, 10) || 0, y: parseInt(wrap.style.top, 10) || 0 });
