@@ -41,7 +41,6 @@ class Wing_Suite_Pro_DM_Login {
 
 	public function enqueue() {
 		WINGSUITE_Helper::add_dynamic_script( WINGSUITE_DM_Public::HANDLE, 'public/js/dm-core.js', 'dark-mode', array(), array( 'strategy' => 'defer', 'in_footer' => false ) );
-		WINGSUITE_Helper::add_dynamic_script( WINGSUITE_DM_Public::HANDLE . '-dynamic', 'public/js/dm-dynamic.js', 'dark-mode', array( WINGSUITE_DM_Public::HANDLE ), array( 'strategy' => 'defer', 'in_footer' => false ) );
 		WINGSUITE_DM_Public::enqueue_switch_style();
 		Wing_Suite_Pro_DM::enqueue_runtime();
 		wp_add_inline_style( WINGSUITE_DM_Public::HANDLE . '-switch', '.wingsuite-dm-login{display:flex;justify-content:center;margin:18px 0 0}.wingsuite-dm-login .wingsuite-dm-switch{--wsdm-switch-bg:#fff;--wsdm-switch-fg:#1d2327;--wsdm-switch-bg-dark:#1d2327;--wsdm-switch-fg-dark:#fbbf24}' );
