@@ -52,3 +52,12 @@ No licensing or updater code yet (the owner decided to do licensing later; it wi
 - Cache safety: nothing per visitor is rendered into the page; per-visitor state lives in the browser (`localStorage`) or in uncached REST calls.
 - Pro's admin CSS reuses Free's dashboard palette (`admin/css/pro-admin.css`, `wsp-*` classes).
 - Line endings are LF; ignore git's CRLF warnings on Windows. Commit per tested feature; never push unless asked.
+
+## Changes of the 2026-11-10 QA round (these supersede the sections above where they differ)
+
+- **Activation never fails.** There is no `Requires Plugins` header and `wing_suite_pro_activate()` never dies: the owner prefers a Pro that activates and says what it needs. Without Free (or with a Free older than `MIN_FREE_VERSION`) nothing is registered and `wing_suite_pro_missing_free_notice()` shows on every admin screen, not dismissible: "Wing Suite Pro is not working yet." with an Install / Activate button (`wing_suite_pro_free_action()`, WordPress's own nonce-protected screens); `wing_suite_pro_row_meta()` repeats it in the Plugins list. Consequence: WordPress no longer blocks deactivating Free while Pro is active; Pro then pauses with the notice.
+- **Dark logo** (`_DM_Images::logo_pairs()`): besides the `get_custom_logo` attribute, the Site Identity logo file is paired with the dark logo by path and a selector list covers themes that print the logo themselves (Blocksy, Astra, block themes; filter `wingsuite_pro_dm_logo_selectors`).
+- **Switch styles** (`dm-pro.css`): every rule is prefixed `.wingsuite-dm-switch--pro.wingsuite-dm-switch--NAME` and icon rules go through `.wingsuite-dm-switch__track`, so they outrank Free's base rules (both icons showed in light mode).
+- **Drag** (`dm-pro.js`): the pointer is captured only after 6 px of movement; capturing on pointerdown swallowed ordinary clicks on a draggable switch.
+- **Search engine extension** uses Free's `term_bind` list for the bindings it splices into term clauses; with a quick filter active, taxonomy groups whose taxonomy is not attached to the filter's post types are dropped from the results.
+- **as-pro.js**: the completion chips belong to the typed text; `rendered` clears them only when the text is shorter than two characters (they used to vanish as soon as results arrived).
