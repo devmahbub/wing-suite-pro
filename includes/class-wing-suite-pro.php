@@ -58,7 +58,7 @@ final class Wing_Suite_Pro {
 			__( 'Wing Suite Pro needs Wing Suite %1$s or newer (version %2$s is installed). Update Wing Suite; Pro features are paused until then.', 'wing-suite-pro' ),
 			self::MIN_FREE_VERSION,
 			self::free_version() ? self::free_version() : '?'
-		) ) . '</p></div>';
+		) ) . ( current_user_can( 'update_plugins' ) ? ' <a class="button" style="margin-left:6px" href="' . esc_url( self_admin_url( 'plugins.php?s=wing+suite' ) ) . '">' . esc_html__( 'Go to Plugins', 'wing-suite-pro' ) . '</a>' : '' ) . '</p></div>';
 	}
 
 	/** Activation: tables now, so the first page view does not pay for them. */

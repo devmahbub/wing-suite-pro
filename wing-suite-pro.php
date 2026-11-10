@@ -6,7 +6,6 @@
  * Version:              1.0.0
  * Requires at least:    6.5
  * Requires PHP:         7.4
- * Requires Plugins:     wing-suite
  * Author:               WingDevs
  * Author URI:           https://wingdevs.com/
  * License:              GPL-2.0-or-later
@@ -31,27 +30,20 @@ define( 'WING_SUITE_PRO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WING_SUITE_PRO_URL', plugin_dir_url( __FILE__ ) );
 
 /*
- * Activation needs the free plugin, active and recent enough. Since WordPress
- * 6.5 the `Requires Plugins` header makes WordPress refuse activation without
- * it; this check covers the version and older WordPress. Free is loaded by now
- * when it is active (single-site or network-wide), so its constant is the test.
+ * Activation never fails. Without the free plugin (or with one too old) Pro
+ * activates and waits: a persistent admin notice says it is not working yet
+ * and offers the one click that fixes it (install, activate or update Wing
+ * Suite). That is kinder than WordPress's dependency screen, which stops the
+ * activation with an error and no way forward, and it is why this plugin
+ * declares no "Requires Plugins" header: the header would also block bulk
+ * and command-line activation in the wrong order. Deactivating Wing Suite
+ * while Pro is active is safe for the same reason: Pro pauses and says so.
  */
-register_activation_hook( __FILE__, 'wing_suite_pro_activation_check' );
-function wing_suite_pro_activation_check() {
-	if ( ! defined( 'WINGSUITE_VER' ) ) {
-		deactivate_plugins( plugin_basename( __FILE__ ) );
-		wp_die( esc_html__( 'Wing Suite Pro needs the free Wing Suite plugin. Install and activate Wing Suite first, then activate Wing Suite Pro.', 'wing-suite-pro' ) );
+register_activation_hook( __FILE__, 'wing_suite_pro_activate' );
+function wing_suite_pro_activate() {
+	if ( defined( 'WINGSUITE_VER' ) && Wing_Suite_Pro::free_is_compatible() ) {
+		Wing_Suite_Pro::activate();
 	}
-	if ( ! Wing_Suite_Pro::free_is_compatible() ) {
-		deactivate_plugins( plugin_basename( __FILE__ ) );
-		wp_die( esc_html( sprintf(
-			/* translators: 1: required Wing Suite version, 2: installed version */
-			__( 'Wing Suite Pro needs Wing Suite %1$s or newer; version %2$s is installed. Update Wing Suite first.', 'wing-suite-pro' ),
-			Wing_Suite_Pro::MIN_FREE_VERSION,
-			Wing_Suite_Pro::free_version()
-		) ) );
-	}
-	Wing_Suite_Pro::activate();
 }
 
 register_deactivation_hook( __FILE__, array( 'Wing_Suite_Pro', 'deactivate' ) );
@@ -69,24 +61,50 @@ function wing_suite_pro_declare_woocommerce() {
 add_action( 'before_woocommerce_init', 'wing_suite_pro_declare_woocommerce' );
 
 /**
- * Free missing at runtime (deleted, or deactivated while Pro stayed on): an
- * admin notice with WordPress's own install / activate screens.
+ * Wing Suite missing or inactive: Pro is paused. A persistent notice on every
+ * admin screen (for users who can fix it) with WordPress's own nonce-protected
+ * install / activate links; the Plugins row repeats it.
  */
-function wing_suite_pro_missing_free_notice() {
-	if ( defined( 'WINGSUITE_VER' ) || ! current_user_can( 'activate_plugins' ) ) {
-		return;
-	}
+function wing_suite_pro_free_action() {
 	$plugin = 'wing-suite/wing-suite.php';
 	if ( file_exists( WP_PLUGIN_DIR . '/' . $plugin ) ) {
-		$url   = wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . $plugin ), 'activate-plugin_' . $plugin );
-		$label = __( 'Activate Wing Suite', 'wing-suite-pro' );
-	} else {
-		$url   = wp_nonce_url( self_admin_url( 'update.php?action=install-plugin&plugin=wing-suite' ), 'install-plugin_wing-suite' );
-		$label = __( 'Install Wing Suite', 'wing-suite-pro' );
+		return array(
+			'url'   => wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $plugin ) ), 'activate-plugin_' . $plugin ),
+			'label' => __( 'Activate Wing Suite', 'wing-suite-pro' ),
+			'cap'   => 'activate_plugins',
+		);
 	}
-	echo '<div class="notice notice-error"><p>' . esc_html__( 'Wing Suite Pro is waiting for the free Wing Suite plugin, which provides the settings screens and the modules it extends.', 'wing-suite-pro' ) . ' <a class="button button-primary" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></p></div>';
+	return array(
+		'url'   => wp_nonce_url( self_admin_url( 'update.php?action=install-plugin&plugin=wing-suite' ), 'install-plugin_wing-suite' ),
+		'label' => __( 'Install Wing Suite', 'wing-suite-pro' ),
+		'cap'   => 'install_plugins',
+	);
+}
+
+function wing_suite_pro_missing_free_notice() {
+	if ( defined( 'WINGSUITE_VER' ) ) {
+		return;
+	}
+	$action = wing_suite_pro_free_action();
+	if ( ! current_user_can( $action['cap'] ) ) {
+		return;
+	}
+	echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Wing Suite Pro is not working yet.', 'wing-suite-pro' ) . '</strong> ' . esc_html__( 'It needs the free Wing Suite plugin, which provides the modules and settings screens it extends.', 'wing-suite-pro' ) . ' <a class="button button-primary" style="margin-left:6px" href="' . esc_url( $action['url'] ) . '">' . esc_html( $action['label'] ) . '</a></p></div>';
 }
 add_action( 'admin_notices', 'wing_suite_pro_missing_free_notice' );
+add_action( 'network_admin_notices', 'wing_suite_pro_missing_free_notice' );
+
+/** The same message in Pro's row of the Plugins screen, and a hint in Wing Suite's row. */
+function wing_suite_pro_row_meta( $meta, $file ) {
+	if ( plugin_basename( WING_SUITE_PRO_FILE ) === $file && ! defined( 'WINGSUITE_VER' ) ) {
+		$action = wing_suite_pro_free_action();
+		$meta[] = '<strong>' . esc_html__( 'Paused: needs Wing Suite.', 'wing-suite-pro' ) . '</strong>' . ( current_user_can( $action['cap'] ) ? ' <a href="' . esc_url( $action['url'] ) . '">' . esc_html( $action['label'] ) . '</a>' : '' );
+	} elseif ( 'wing-suite/wing-suite.php' === $file && defined( 'WINGSUITE_VER' ) ) {
+		$meta[] = esc_html__( 'Required by Wing Suite Pro', 'wing-suite-pro' );
+	}
+	return $meta;
+}
+add_filter( 'plugin_row_meta', 'wing_suite_pro_row_meta', 10, 2 );
 
 /**
  * Free runs on plugins_loaded at 10 and loads the active modules there; Pro
