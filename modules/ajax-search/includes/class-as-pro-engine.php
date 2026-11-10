@@ -184,17 +184,16 @@ class Wing_Suite_Pro_AS_Engine {
 				$bind     = array_merge( $bind, $e['pre'], array( $phrase ) );
 			}
 			$parts['term_clauses'] = array( '(' . implode( ' OR ', $clause ) . ')' );
-			// Replace the per-term bindings: everything after the post type list belongs to the terms.
-			$parts['where_bind'] = array_merge( array_slice( $parts['where_bind'], 0, count( $types ) ), $bind, array_slice( $parts['where_bind'], count( $types ) + self::term_bind_count( $parts ) ) );
+			$parts['term_bind']    = $bind;
 		} elseif ( $extra ) {
 			// Add the extra places to every term clause, with their bindings right after that term's.
-			$clauses  = array();
-			$bind     = array_slice( $parts['where_bind'], 0, count( $types ) );
-			$offset   = count( $types );
-			$per_term = self::term_bind_count( $parts ) / max( 1, count( $parts['term_clauses'] ) );
+			$clauses = array();
+			$bind    = array();
+			$offset  = 0;
 			foreach ( $parts['term_clauses'] as $i => $clause ) {
-				$term_bind = array_slice( $parts['where_bind'], $offset, (int) $per_term );
-				$offset   += (int) $per_term;
+				$own       = substr_count( $clause, '%s' );
+				$term_bind = array_slice( $parts['term_bind'], $offset, $own );
+				$offset   += $own;
 				$more      = array();
 				foreach ( WINGSUITE_AS_Engine::alternatives( $terms[ $i ] ) as $alt ) {
 					$like = '%' . $wpdb->esc_like( $alt ) . '%';
@@ -207,7 +206,7 @@ class Wing_Suite_Pro_AS_Engine {
 				$bind      = array_merge( $bind, $term_bind );
 			}
 			$parts['term_clauses'] = $clauses;
-			$parts['where_bind']   = array_merge( $bind, array_slice( $parts['where_bind'], $offset ) );
+			$parts['term_bind']    = $bind;
 			// Score: a hit in the extra places counts as a meta match.
 			foreach ( $terms as $term ) {
 				foreach ( WINGSUITE_AS_Engine::alternatives( $term ) as $alt ) {
@@ -246,15 +245,6 @@ class Wing_Suite_Pro_AS_Engine {
 			}
 		}
 		return $parts;
-	}
-
-	/** How many WHERE bindings Free's term clauses hold (fields + SKU per alternative). */
-	private static function term_bind_count( $parts ) {
-		$n = 0;
-		foreach ( $parts['term_clauses'] as $clause ) {
-			$n += substr_count( $clause, '%s' );
-		}
-		return $n;
 	}
 
 	/* ---------------------------------------------------------------- results */
