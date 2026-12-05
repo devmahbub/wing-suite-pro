@@ -150,6 +150,18 @@
 			clearTimeout(hideTimer);
 			wrap.classList.remove('wingsuite-dm-floating--hidden');
 			hideTimer = setTimeout(function () {
+				if (wrap.classList.contains('wingsuite-dm-floating--dragging')) {
+					armAutohide();
+					return;
+				}
+				if (wrap.classList.contains('wingsuite-dm-floating--moved')) {
+					// Dragged away from its corner: slide to the nearer side edge,
+					// leaving the same 14px sliver the stylesheet leaves in a corner.
+					var r = wrap.getBoundingClientRect();
+					var toLeft = r.left + r.width / 2 < window.innerWidth / 2;
+					var shift = toLeft ? -(r.right - 14) : (window.innerWidth - r.left - 14);
+					wrap.style.setProperty('--wsdm-hide-x', Math.round(shift) + 'px');
+				}
 				wrap.classList.add('wingsuite-dm-floating--hidden');
 			}, autohide * 1000);
 		}
