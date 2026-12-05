@@ -16,11 +16,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  *  - {prefix}wingsuite_search_vocab: distinct indexed words with frequencies
  *    ("did you mean", autocomplete).
  *  - {prefix}wingsuite_search_index: the search index (one row per post:
- *    tokenised title / content / meta / attribute text, SKU list, language).
+ *    one tokenised column per source the forms can switch on or off, language).
  */
 class Wing_Suite_Pro_Schema {
 
-	const DB_VERSION = 2;
+	const DB_VERSION = 3;
 
 	public static function table( $name ) {
 		global $wpdb;
@@ -74,21 +74,29 @@ class Wing_Suite_Pro_Schema {
 			KEY day (day)
 		) $charset;" );
 
+		// Version 3 gave the index one column per source (see the index class). It
+		// is a cache of the posts: the old table is dropped and rebuilt, not altered.
+		if ( (int) get_option( Wing_Suite_Pro::DB_OPTION, 0 ) < 3 ) {
+			$wpdb->query( 'DROP TABLE IF EXISTS ' . self::table( 'search_index' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.NotPrepared -- own table.
+		}
 		dbDelta( 'CREATE TABLE ' . self::table( 'search_index' ) . " (
 			post_id bigint unsigned NOT NULL,
 			post_type varchar(20) NOT NULL DEFAULT '',
 			lang varchar(10) NOT NULL DEFAULT '',
 			title text NOT NULL,
-			body longtext NOT NULL,
-			meta text NOT NULL,
+			excerpt text NOT NULL,
+			content longtext NOT NULL,
+			fields text NOT NULL,
+			terms text NOT NULL,
+			attrs text NOT NULL,
+			brands text NOT NULL,
+			variations text NOT NULL,
 			skus text NOT NULL,
+			codes text NOT NULL,
 			indexed_at datetime NOT NULL,
 			PRIMARY KEY  (post_id),
 			KEY post_type (post_type),
-			KEY lang (lang),
-			FULLTEXT KEY ft_title (title),
-			FULLTEXT KEY ft_body (body),
-			FULLTEXT KEY ft_meta (meta)
+			KEY lang (lang)
 		) $charset;" );
 
 		// Vocabulary of the indexed text: one row per distinct word with its

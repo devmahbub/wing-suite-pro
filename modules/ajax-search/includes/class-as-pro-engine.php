@@ -30,7 +30,7 @@ class Wing_Suite_Pro_AS_Engine {
 	}
 
 	public function terms( $terms, $query, $form, $args ) {
-		$index = Wing_Suite_Pro_AS_Index::enabled();
+		$index = Wing_Suite_Pro_AS_Index::ready();
 		return Wing_Suite_Pro_AS_Text::expand( $terms, $index && Wing_Suite_Pro_AS::on( $form, 'stemming' ) );
 	}
 
@@ -38,11 +38,50 @@ class Wing_Suite_Pro_AS_Engine {
 		if ( null !== $ids || ! Wing_Suite_Pro_AS_Index::enabled() ) {
 			return $ids;
 		}
+		// Not complete, or built for other settings: the posts-table search answers
+		// meanwhile (complete results, only slower) and a rebuild is started.
+		if ( ! Wing_Suite_Pro_AS_Index::ready() ) {
+			Wing_Suite_Pro_AS_Index::maybe_rebuild();
+			return $ids;
+		}
 		Wing_Suite_Pro_AS_Index::$suggestion = '';
 		return Wing_Suite_Pro_AS_Index::search( $form, $query, $terms, $limit, $args );
 	}
 
 	/* ---------------------------------------------------------------- shared lookups */
+
+	/** Brand taxonomies of WooCommerce and the common brand plugins. */
+	public static function brand_taxonomies() {
+		/**
+		 * The taxonomies "Search brands" covers.
+		 *
+		 * @param string[] $taxonomies
+		 */
+		return array_values( array_filter( array_map( 'sanitize_key', (array) apply_filters( 'wingsuite_pro_search_brand_taxonomies', array( 'product_brand', 'pwb-brand', 'yith_product_brand', 'product_brands', 'berocket_brand' ) ) ) ) );
+	}
+
+	/** The meta keys GTIN / UPC / EAN / ISBN codes are stored under (WooCommerce's own field is read through the product). */
+	public static function code_meta_keys() {
+		/**
+		 * The custom field keys "Search GTIN, UPC, EAN, ISBN" covers.
+		 *
+		 * @param string[] $keys
+		 */
+		return array_values( array_filter( array_map( 'strval', (array) apply_filters( 'wingsuite_pro_search_code_meta_keys', array( '_wc_gtin', '_gtin', '_ean', '_upc', '_isbn', 'hwp_product_gtin', '_wpm_gtin_code' ) ) ) ) );
+	}
+
+	/** Public taxonomies whose term names find their posts: not attributes, not brands (each has its own switch). */
+	public static function name_taxonomies( $types ) {
+		$out    = array();
+		$brands = self::brand_taxonomies();
+		foreach ( get_object_taxonomies( (array) $types, 'objects' ) as $tax ) {
+			if ( empty( $tax->public ) || 'post_format' === $tax->name || 0 === strpos( $tax->name, 'pa_' ) || in_array( $tax->name, $brands, true ) ) {
+				continue;
+			}
+			$out[] = $tax->name;
+		}
+		return $out;
+	}
 
 	/** A quick filter row of a form by its key (f0, f1, …) → [ post_types, tt_ids ] or null. */
 	public static function filter_for( $form, $key ) {
@@ -155,6 +194,12 @@ class Wing_Suite_Pro_AS_Engine {
 			}
 			$extra[] = array( 'sql' => 'EXISTS (SELECT 1 FROM ' . $wpdb->postmeta . ' pm WHERE pm.post_id = p.ID AND (' . implode( ' OR ', $conds ) . ') AND pm.meta_value LIKE %s)', 'pre' => $kb );
 		}
+		if ( $h::on( $form, 'search_term_names' ) ) {
+			$taxes = self::name_taxonomies( $types );
+			if ( $taxes ) {
+				$extra[] = array( 'sql' => 'EXISTS (SELECT 1 FROM ' . $wpdb->term_relationships . ' ntr INNER JOIN ' . $wpdb->term_taxonomy . ' ntt ON ntt.term_taxonomy_id = ntr.term_taxonomy_id AND ntt.taxonomy IN (' . implode( ',', array_fill( 0, count( $taxes ), '%s' ) ) . ') INNER JOIN ' . $wpdb->terms . ' nt ON nt.term_id = ntt.term_id WHERE ntr.object_id = p.ID AND nt.name LIKE %s)', 'pre' => $taxes );
+			}
+		}
 		if ( $woo && $h::on( $form, 'woo_attributes' ) ) {
 			$extra[] = array( 'sql' => 'EXISTS (SELECT 1 FROM ' . $wpdb->term_relationships . ' atr INNER JOIN ' . $wpdb->term_taxonomy . " att ON att.term_taxonomy_id = atr.term_taxonomy_id AND att.taxonomy LIKE 'pa\\_%' INNER JOIN " . $wpdb->terms . ' at ON at.term_id = att.term_id WHERE atr.object_id = p.ID AND at.name LIKE %s)', 'pre' => array() );
 			$extra[] = array( 'sql' => 'EXISTS (SELECT 1 FROM ' . $wpdb->postmeta . " pa WHERE pa.post_id = p.ID AND pa.meta_key = '_product_attributes' AND pa.meta_value LIKE %s)", 'pre' => array() );
@@ -163,10 +208,14 @@ class Wing_Suite_Pro_AS_Engine {
 			$extra[] = array( 'sql' => 'EXISTS (SELECT 1 FROM ' . $wpdb->posts . ' v INNER JOIN ' . $wpdb->postmeta . " vm ON vm.post_id = v.ID WHERE v.post_parent = p.ID AND v.post_type = 'product_variation' AND v.post_status = 'publish' AND (vm.meta_key = '_sku' OR vm.meta_key LIKE 'attribute\\_%') AND vm.meta_value LIKE %s)", 'pre' => array() );
 		}
 		if ( $woo && $h::on( $form, 'woo_brands' ) ) {
-			$extra[] = array( 'sql' => 'EXISTS (SELECT 1 FROM ' . $wpdb->term_relationships . ' btr INNER JOIN ' . $wpdb->term_taxonomy . " btt ON btt.term_taxonomy_id = btr.term_taxonomy_id AND btt.taxonomy IN ('product_brand','pwb-brand','yith_product_brand','product_brands','berocket_brand') INNER JOIN " . $wpdb->terms . ' bt ON bt.term_id = btt.term_id WHERE btr.object_id = p.ID AND bt.name LIKE %s)', 'pre' => array() );
+			$brand_taxes = self::brand_taxonomies();
+			if ( $brand_taxes ) {
+				$extra[] = array( 'sql' => 'EXISTS (SELECT 1 FROM ' . $wpdb->term_relationships . ' btr INNER JOIN ' . $wpdb->term_taxonomy . ' btt ON btt.term_taxonomy_id = btr.term_taxonomy_id AND btt.taxonomy IN (' . implode( ',', array_fill( 0, count( $brand_taxes ), '%s' ) ) . ') INNER JOIN ' . $wpdb->terms . ' bt ON bt.term_id = btt.term_id WHERE btr.object_id = p.ID AND bt.name LIKE %s)', 'pre' => $brand_taxes );
+			}
 		}
 		if ( $woo && $h::on( $form, 'woo_gtin' ) ) {
-			$extra[] = array( 'sql' => 'EXISTS (SELECT 1 FROM ' . $wpdb->postmeta . " gm WHERE gm.post_id = p.ID AND gm.meta_key IN ('_global_unique_id','_wc_gtin','_gtin','_ean','_upc','_isbn','hwp_product_gtin','_wpm_gtin_code') AND gm.meta_value LIKE %s)", 'pre' => array() );
+			$code_keys = array_merge( array( '_global_unique_id' ), self::code_meta_keys() );
+			$extra[]   = array( 'sql' => 'EXISTS (SELECT 1 FROM ' . $wpdb->postmeta . ' gm WHERE gm.post_id = p.ID AND gm.meta_key IN (' . implode( ',', array_fill( 0, count( $code_keys ), '%s' ) ) . ') AND gm.meta_value LIKE %s)', 'pre' => $code_keys );
 		}
 
 		$exact = $h::on( $form, 'exact_match' ) || ( strlen( $query ) > 2 && '"' === $query[0] && '"' === substr( $query, -1 ) );

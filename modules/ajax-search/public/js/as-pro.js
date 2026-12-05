@@ -49,7 +49,7 @@
 		if (trendingCache[formId]) {
 			return Promise.resolve(trendingCache[formId]);
 		}
-		return fetch(cfg.pro.suggest + '?form=' + encodeURIComponent(formId), { credentials: 'same-origin' })
+		return fetch(cfg.pro.suggest + '?form=' + encodeURIComponent(formId) + (cfg.v ? '&v=' + encodeURIComponent(cfg.v) : ''), { credentials: 'same-origin' })
 			.then(function (r) { return r.ok ? r.json() : { trending: [] }; })
 			.then(function (d) {
 				trendingCache[formId] = (d && d.trending) || [];
@@ -164,7 +164,7 @@
 		}
 		clearTimeout(completeTimers.get(s));
 		completeTimers.set(s, setTimeout(function () {
-			fetch(cfg.pro.complete + '?form=' + encodeURIComponent(s.conf.id) + '&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+			fetch(cfg.pro.complete + '?form=' + encodeURIComponent(s.conf.id) + '&q=' + encodeURIComponent(q) + (cfg.v ? '&v=' + encodeURIComponent(cfg.v) : ''), { credentials: 'same-origin' })
 				.then(function (r) { return r.ok ? r.json() : null; })
 				.then(function (d) {
 					if (!d || d.q !== s.input.value.trim()) {
