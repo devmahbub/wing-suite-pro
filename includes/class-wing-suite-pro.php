@@ -84,6 +84,11 @@ final class Wing_Suite_Pro {
 		require_once WING_SUITE_PRO_DIR . 'includes/class-wing-suite-pro-helper.php';
 		Wing_Suite_Pro_Schema::maybe_install();
 
+		// The licence and the updater: before the admin split, because the
+		// update check also runs on WP-Cron, which is not an admin request.
+		require_once WING_SUITE_PRO_DIR . 'includes/class-wing-suite-pro-license.php';
+		new Wing_Suite_Pro_License();
+
 		if ( class_exists( 'WINGSUITE_Modules' ) ) {
 			if ( WINGSUITE_Modules::is_active( 'dark-mode' ) ) {
 				require_once WING_SUITE_PRO_DIR . 'modules/dark-mode/class-dm-pro.php';

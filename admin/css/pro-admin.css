@@ -62,3 +62,24 @@
 .wsp-index__progress { flex: 1 1 160px; }
 .wsp-index__note { width: 100%; margin: 0; font-size: 12px; color: #64748b; }
 .wsp-index__note.is-error { color: #b91c1c; }
+
+/* License screen (includes/class-wing-suite-pro-license.php) ---------------- */
+.wingsuite-license__lead { max-width: 720px; font-size: 14px; color: #475569; margin: 4px 0 20px; }
+.wingsuite-license__grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; max-width: 1100px; }
+@media (max-width: 960px) { .wingsuite-license__grid { grid-template-columns: minmax(0, 1fr); } }
+.wingsuite-license__card, .wingsuite-license__help { padding: 24px; margin: 0; }
+.wingsuite-license__label { display: block; font-weight: 600; margin-bottom: 8px; }
+.wingsuite-license__row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wingsuite-license__row input.regular-text { flex: 1 1 320px; max-width: 100%; font-size: 14px; }
+.wingsuite-license__status { margin: 12px 0 0; font-size: 13px; }
+.wingsuite-license__status.is-good { color: #15803d; }
+.wingsuite-license__status.is-bad { color: #b45309; }
+.wingsuite-license__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 0; }
+.wingsuite-license__remove { color: #b91c1c; }
+.wingsuite-license__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 22px 0 0; padding-top: 18px; border-top: 1px solid #e2e8f0; }
+.wingsuite-license__facts dt { color: #64748b; }
+.wingsuite-license__facts dd { margin: 0; font-weight: 600; }
+.wingsuite-license__help h2 { font-size: 14px; margin: 0 0 6px; }
+.wingsuite-license__help h2 + p { margin-top: 0; }
+.wingsuite-license__help p + h2 { margin-top: 18px; }
+.wsp-pill--none { background: #f1f5f9; color: #475569; }

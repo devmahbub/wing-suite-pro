@@ -26,6 +26,16 @@ if ( ! defined( 'WPINC' ) ) {
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-wing-suite-pro.php';
 
 define( 'WING_SUITE_PRO_FILE', __FILE__ );
+
+/*
+ * Licensing and updates come from wingdevs.com (Easy Digital Downloads +
+ * Software Licensing), see includes/class-wing-suite-pro-license.php. The
+ * store URL can be pointed at a staging copy with the WINGSUITE_PRO_STORE_URL
+ * constant in wp-config.php; everything else about the licence is in that class.
+ */
+if ( ! defined( 'WINGSUITE_PRO_STORE_URL' ) ) {
+	define( 'WINGSUITE_PRO_STORE_URL', 'https://wingdevs.com' );
+}
 define( 'WING_SUITE_PRO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WING_SUITE_PRO_URL', plugin_dir_url( __FILE__ ) );
 
