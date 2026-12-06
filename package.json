@@ -1,0 +1,12 @@
+{
+  "name": "wing-suite-pro",
+  "private": true,
+  "description": "Release tooling only: npm install, then npm run build. The plugin itself has no build step.",
+  "scripts": {
+    "build": "node bin/build.js"
+  },
+  "devDependencies": {
+    "clean-css": "5.3.3",
+    "terser": "5.36.0"
+  }
+}

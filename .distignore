@@ -1,4 +1,7 @@
-# Files that stay out of the release zip (same syntax as wp-cli's dist-archive).
+# Files that stay out of the release zip. Read by bin/build.js; the same
+# syntax as wp-cli's `wp dist-archive` (one path or glob per line).
+
+# Development and build tooling
 /.git
 /.gitignore
 /.distignore
@@ -6,6 +9,10 @@
 /node_modules
 /package.json
 /package-lock.json
+
+# Notes
 /CLAUDE.md
+
+# OS files
 .DS_Store
 Thumbs.db
