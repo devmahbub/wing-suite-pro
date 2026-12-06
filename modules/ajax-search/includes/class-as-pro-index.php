@@ -656,7 +656,7 @@ class Wing_Suite_Pro_AS_Index {
 						$best = '';
 						break; // the word exists: not a typo, no correction
 					}
-					$d = levenshtein( $word, $r['word'] );
+					$d = self::distance( $word, $r['word'] );
 					if ( $d <= $max && ( $d < $best_d || ( $d === $best_d && (int) $r['freq'] > $best_f ) ) ) {
 						$best   = $r['word'];
 						$best_d = $d;
@@ -677,6 +677,23 @@ class Wing_Suite_Pro_AS_Index {
 			return null;
 		}
 		return array( 'terms' => Wing_Suite_Pro_AS_Text::expand( $out, true ), 'query' => implode( ' ', $words ) );
+	}
+
+	/**
+	 * Edit distance in which two neighbouring letters typed in the wrong order
+	 * count as one mistake, not two: "lapm" is one slip away from "lamp", and a
+	 * short word is allowed only one.
+	 */
+	private static function distance( $a, $b ) {
+		$d = levenshtein( $a, $b );
+		if ( 2 === $d && strlen( $a ) === strlen( $b ) ) {
+			for ( $i = 0, $n = strlen( $a ) - 1; $i < $n; $i++ ) {
+				if ( $a[ $i ] !== $b[ $i ] ) {
+					return ( $a[ $i ] === $b[ $i + 1 ] && $a[ $i + 1 ] === $b[ $i ] && substr( $a, $i + 2 ) === substr( $b, $i + 2 ) ) ? 1 : 2;
+				}
+			}
+		}
+		return $d;
 	}
 
 	/** Autocomplete: the most frequent indexed words starting with the prefix. */

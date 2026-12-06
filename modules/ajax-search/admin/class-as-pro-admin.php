@@ -77,7 +77,7 @@ class Wing_Suite_Pro_AS_Admin {
 		$html .= '<p class="wsp-index__note">' . esc_html__( 'The index follows your content by itself: a saved post is re-indexed at once, and a change to the post types or custom fields of a form starts a rebuild. Searches keep working while it runs.', 'wing-suite-pro' ) . '</p>';
 		$note  = ! empty( $state['running'] ) ? sprintf( /* translators: 1: done, 2: total */ __( '%1$s of %2$s indexed', 'wing-suite-pro' ), number_format_i18n( $state['done'] ), number_format_i18n( $state['total'] ) ) : ( ! empty( $state['finished'] ) ? sprintf( /* translators: %s: date */ __( 'Last full rebuild: %s.', 'wing-suite-pro' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $state['finished'] ) ) : __( 'Not built yet. Every save indexes its post; press Rebuild once to index the existing content.', 'wing-suite-pro' ) );
 		$html .= '<p class="wsp-index__note" data-wsp-index-note>' . esc_html( $note ) . '</p>';
-		$html .= '<p class="wsp-index__note">' . esc_html__( 'Rebuild after changing the custom field keys a form searches, or after bulk imports.', 'wing-suite-pro' ) . '</p>';
+		$html .= '<p class="wsp-index__note">' . esc_html__( 'A manual rebuild is only needed after an import that writes to the database directly.', 'wing-suite-pro' ) . '</p>';
 		$html .= '</div>';
 		return $html;
 	}

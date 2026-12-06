@@ -97,6 +97,10 @@
 			s.panel.insertBefore(box, s.list);
 		}
 		box.textContent = '';
+		// Each call owns a number: an answer that arrives for an older call is
+		// dropped (two quick calls used to list the trending row twice).
+		s.suggestRun = (s.suggestRun || 0) + 1;
+		var run = s.suggestRun;
 		var sources = c.sources || [];
 		var count = c.count || 6;
 		var any = false;
@@ -131,8 +135,8 @@
 		}
 		if (sources.indexOf('trending') >= 0) {
 			trending(s.conf.id).then(function (items) {
-				if (s.input.value.trim() !== '') {
-					return; // the visitor typed meanwhile
+				if (run !== s.suggestRun || s.input.value.trim() !== '') {
+					return; // a newer call took over, or the visitor typed meanwhile
 				}
 				var row3 = chipRow(s, c.i18n.trending, items.slice(0, count));
 				if (row3) {
